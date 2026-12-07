@@ -1412,6 +1412,36 @@ mod tests {
     /// Clé Ed25519 générée pour ces tests uniquement.
     const TEST_KEY_PKCS8: &str = "MC4CAQAwBQYDK2VwBCIEIBjRAUFKHCYiRlh8RNdclwcDNF58P13Daf4MchANlMoH";
     const TEST_JWK_X: &str = "YoGagyTRGhdbzB-b67BIT9j8qb8wwb4Zc-cbqJFcMGM";
+    /// Clé RSA 2048 (PKCS#1, DER) et clé P-256 (PKCS#8, DER), pour ces tests uniquement :
+    /// algorithmes les plus courants chez les fournisseurs (RS256, PS256, ES256).
+    const TEST_RSA_DER: &str = "MIIEpAIBAAKCAQEAzgrXIbY91CGzTuQDwqUU3Or/lTblX2FCbz3PL1eqWeNZBoDd5WAlyFxk4WAcGAFAgxtWKn4T\
+        WC6wJ5cmL+US9CQq7wXc7ZZLHLFxxf7RyQ24wyNUXMMd377I/Ltv5mJizi8CSMCnzkjSLLlkcPFV4gx/Od/ul+1E\
+        yx6hAxzYXVA1WFbOf+c/qAYtkzf0bsWksO/B6yfSedHIyeWkNKR0wNFPwPdpphZIbiDMN9xk+XFUu5Us1g41sUiI\
+        GREk3nqnL5kYKzY9/y7lo1J3EPhZ9CVTgd50t40eMT05S1J30HngWTa8/i0SBnW3LLHtk9dpGgBG/rkA/c+I1z/C\
+        pUD0RwIDAQABAoIBAEdDuZgX6/ewtk+dju1mYrpsb30hMSGVxsAqHTyPMkUH3PViYh1hbYAI8P2A3AazfCg8rsdg\
+        tvkjoNr4rQUY0r7tuYnVuc3VU2J3v1XPpqjHHbYkxJuXAwCuAN9lRzVkpy8QVFZsiD3Rsxwz/VkRJ/bZArI2UVRs\
+        BQTKMb+dXPqc0a3M83XIq5ULs/6mzs/iAuztXfRoGc3ApzHgbG8qWeTpx9JixradC2iMfJCoHWcDHZKsML7xYfpP\
+        TzxkfAdFPpJZOBDsgBVARlDboo2hOkaCHi+Hxp819u1HSbZSXTEXPKcuCR0x/0pRH8oi0RSIKMSoUkQ87V++bbt9\
+        0TAMImUCgYEA9hmAjKG5mYP+jVnRDytJgPRg4dkIDzGOlvgDCcMlOr1yWhJNYdYSg//leoQUwW06kQoRzB7Pt3na\
+        ZrHxM6axdtN1G1ObLfmIhOwY/y7pKTaUlIlj2fybbvdvi123ec7VCW+IhdyVTQ4RkQcLIc/cy+CzwrgQ5iMDxzH9\
+        hlflVp0CgYEA1lTNPfJBzdpEdAt+ya01DyeLsor0a72k4U0TVncuHVRvZpJ/H+c8v9sH4XVLnz5N2nsY35rMqinu\
+        VJbZdv0rIqSGNzH10ZZv0TGgTdm9BLtet+S4lSD0FqaZUPZ5zMQyF71W3dW/rQYqMyeMNUjI2FZORhNEo9b2xM2T\
+        ogU7jzMCgYEAxGOnhRKONSbzXUOepLdLif/6zGBQoSdP/cPfUMwNCqoh9iUC4Z9e2T29mB6NHaqYASSC/VxdMLKq\
+        CifYLvrIReYLXwpCHNc0DbcHX6TE5mGrAjn9l/iQ5WXJ+vKHt0nKEiSSUxirgHlIpW50gMALGBux+CLBQZYRrsWC\
+        5tF/r7UCgYEAtO1zMHa/m+FD5d4KUn8Xikpsv/RS7lxxwgsJZvVGhVXQkHrcO3c9LgvctDMK+kti9yrwzVlkqcSp\
+        vth0jOCcOCtAbXmMNDfU/nfxBabnzAXLqFq4gpMF2dUbGWBnYza/vpCDstIMcygAGZyp3BUsDouUmc0MJW6Cc5HC\
+        rYPTSkcCgYAgAZqW6YZ+W3BXYbh6C+WPJrF8Vl0426tPuy5A7jQxto2VHUAiPxZSVoHUeLjOpqBYx3JWoD9dmqeD\
+        7SO+BEQoxXOVnl8iFvxxeOo/rN5c5+g2nYKTfVuqCSFl0lGG8qhaqjc0FL+jEogzj+88Hx6kJVm5jCJcdGtREfuw\
+        RbV0/A==";
+    const TEST_RSA_N: &str = "zgrXIbY91CGzTuQDwqUU3Or_lTblX2FCbz3PL1eqWeNZBoDd5WAlyFxk4WAcGAFAgxtWKn4TWC6wJ5cmL-US9CQq\
+        7wXc7ZZLHLFxxf7RyQ24wyNUXMMd377I_Ltv5mJizi8CSMCnzkjSLLlkcPFV4gx_Od_ul-1Eyx6hAxzYXVA1WFbO\
+        f-c_qAYtkzf0bsWksO_B6yfSedHIyeWkNKR0wNFPwPdpphZIbiDMN9xk-XFUu5Us1g41sUiIGREk3nqnL5kYKzY9\
+        _y7lo1J3EPhZ9CVTgd50t40eMT05S1J30HngWTa8_i0SBnW3LLHtk9dpGgBG_rkA_c-I1z_CpUD0Rw";
+    const TEST_EC_DER: &str = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgurlASus5laIPOMEZUG9xNRgc1u72S8gBsf3j6yZ0\
+        91KhRANCAARcOQtY3YAJ05XcXIvE/6eV9hd/LUcwLvk8MCyEvh2BcmetfVSx9GDmlbF0wi3AKi+3hNjDQ3YGOZen\
+        QgTBowcl";
+    const TEST_EC_X: &str = "XDkLWN2ACdOV3FyLxP-nlfYXfy1HMC75PDAshL4dgXI";
+    const TEST_EC_Y: &str = "Z619VLH0YOaVsXTCLcAqL7eE2MNDdgY5l6dCBMGjByU";
 
     /// Sert la découverte (issuer annoncé `announced`, relatif à l'adresse du serveur)
     /// et les clés publiques ; renvoie l'adresse de base.
@@ -1433,7 +1463,9 @@ mod tests {
                         r#"{{"issuer":"{b}{announced}","authorization_endpoint":"{b}/authorize","token_endpoint":"{b}/token","jwks_uri":"{b}/jwks"}}"#
                     )
                 } else if target == "/jwks" {
-                    format!(r#"{{"keys":[{{"kty":"OKP","crv":"Ed25519","kid":"k1","alg":"EdDSA","x":"{TEST_JWK_X}"}}]}}"#)
+                    format!(
+                        r#"{{"keys":[{{"kty":"OKP","crv":"Ed25519","kid":"k1","alg":"EdDSA","x":"{TEST_JWK_X}"}},{{"kty":"RSA","kid":"k2","n":"{TEST_RSA_N}","e":"AQAB"}},{{"kty":"EC","crv":"P-256","kid":"k3","alg":"ES256","x":"{TEST_EC_X}","y":"{TEST_EC_Y}"}}]}}"#
+                    )
                 } else {
                     String::new()
                 };
@@ -1449,10 +1481,19 @@ mod tests {
     }
 
     fn sign(claims: serde_json::Value) -> String {
-        let mut header = jsonwebtoken::Header::new(Algorithm::EdDSA);
-        header.kid = Some("k1".into());
-        let der = base64::engine::general_purpose::STANDARD.decode(TEST_KEY_PKCS8).unwrap();
-        let key = jsonwebtoken::EncodingKey::from_ed_der(&der);
+        sign_with(Algorithm::EdDSA, claims)
+    }
+
+    fn sign_with(alg: Algorithm, claims: serde_json::Value) -> String {
+        let der = |b64: &str| base64::engine::general_purpose::STANDARD.decode(b64).unwrap();
+        let (kid, key) = match alg {
+            Algorithm::EdDSA => ("k1", jsonwebtoken::EncodingKey::from_ed_der(&der(TEST_KEY_PKCS8))),
+            Algorithm::RS256 | Algorithm::PS256 => ("k2", jsonwebtoken::EncodingKey::from_rsa_der(&der(TEST_RSA_DER))),
+            Algorithm::ES256 => ("k3", jsonwebtoken::EncodingKey::from_ec_der(&der(TEST_EC_DER))),
+            _ => unreachable!(),
+        };
+        let mut header = jsonwebtoken::Header::new(alg);
+        header.kid = Some(kid.into());
         jsonwebtoken::encode(&header, &claims, &key).unwrap()
     }
 
@@ -1483,6 +1524,30 @@ mod tests {
         assert!(verify_id_token(&http, &doc, "app", &wrong_aud).await.is_err());
         let wrong_iss = sign(serde_json::json!({ "iss": format!("{base}/autre"), "aud": "app", "sub": "u1", "exp": exp() }));
         assert!(verify_id_token(&http, &doc, "app", &wrong_iss).await.is_err());
+    }
+
+    /// Algorithmes courants chez les fournisseurs (Pocket ID, Authentik, Keycloak, Entra),
+    /// clés publiques lues depuis le JWKS ; un jeton signé par une autre clé que celle de
+    /// son en-tête est refusé.
+    #[tokio::test]
+    async fn id_token_verified_for_common_algorithms() {
+        let base = fake_provider("", "").await;
+        let http = http_client().unwrap();
+        let doc = discover(&http, &base).await.unwrap();
+        let claims = || serde_json::json!({ "iss": base, "aud": "app", "sub": "u1", "exp": exp() });
+        for alg in [Algorithm::RS256, Algorithm::PS256, Algorithm::ES256, Algorithm::EdDSA] {
+            let token = sign_with(alg, claims());
+            let ok = verify_id_token(&http, &doc, "app", &token).await;
+            assert!(ok.is_ok(), "{alg:?} : {:?}", ok.err().map(|e| e.message));
+        }
+        // Signature RSA présentée sous la clé EC : refusée.
+        let token = sign_with(Algorithm::RS256, claims());
+        let (head, rest) = token.split_once('.').unwrap();
+        let mut h: serde_json::Value =
+            serde_json::from_slice(&base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(head).unwrap()).unwrap();
+        h["kid"] = "k3".into();
+        let forged = format!("{}.{rest}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(h.to_string()));
+        assert!(verify_id_token(&http, &doc, "app", &forged).await.is_err());
     }
 
     /// Un issuer annoncé différent de celui configuré est refusé dès la découverte.

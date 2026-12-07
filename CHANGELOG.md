@@ -20,6 +20,45 @@ de texte à sa release GitHub.
 - Paquet Debian et Ubuntu (`.deb`, préversion) : Debian 12 ou plus récent, Ubuntu 22.04
   ou plus récent et leurs dérivées, joint à chaque release avec une empreinte signée.
 
+## [1.15.2] - 2026-12-07
+
+### English
+
+**Security**
+- url 2.5.9 (RUSTSEC-2026-0592): stack overflow on nested `blob:` addresses. Quayline
+  only compares the origin of `https` addresses (identity provider) and was not
+  exposed.
+- cookie 0.18.3 (RUSTSEC-2026-0594), pulled in by Tauri: the flaw concerns encrypted
+  cookies, which Quayline does not use.
+- curve25519-dalek 5.1.0 (RUSTSEC-2026-0620): calculation error limited to the AVX-512
+  backend, which Quayline's builds do not use. jsonwebtoken 12 (identity provider
+  token verification) now shares the same cryptography as SSH, which removes the
+  older versions of these libraries; russh 0.65.4.
+- serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650): booby-trapped JSON data
+  could crash the program. In Quayline, only the content of an identity provider
+  token, read after its signature has been checked, was concerned.
+- rsa 0.10.0, brought in by jsonwebtoken 12 and russh, fixes the timing attack on RSA
+  signatures ("Marvin", RUSTSEC-2023-0071), which had no fix until now.
+
+### Français
+
+**Sécurité**
+- url 2.5.9 (RUSTSEC-2026-0592) : débordement de pile sur des adresses `blob:`
+  imbriquées. Quayline ne compare l'origine que d'adresses `https` (fournisseur
+  d'identité) et n'était pas exposé.
+- cookie 0.18.3 (RUSTSEC-2026-0594), tiré par Tauri : la faille touche les cookies
+  chiffrés, que Quayline n'utilise pas.
+- curve25519-dalek 5.1.0 (RUSTSEC-2026-0620) : erreur de calcul limitée au moteur
+  AVX-512, que les compilations de Quayline n'utilisent pas. jsonwebtoken 12
+  (vérification des jetons du fournisseur d'identité) partage désormais la même
+  cryptographie que SSH, ce qui retire les anciennes versions de ces bibliothèques ;
+  russh 0.65.4.
+- serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650) : des données JSON piégées
+  pouvaient faire planter le programme. Dans Quayline, seul le contenu d'un jeton du
+  fournisseur d'identité, lu après vérification de sa signature, était concerné.
+- rsa 0.10.0, apporté par jsonwebtoken 12 et russh, corrige l'attaque temporelle sur
+  les signatures RSA (« Marvin », RUSTSEC-2023-0071), restée jusqu'ici sans correctif.
+
 ## [1.15.1] - 2026-11-18
 
 ### English

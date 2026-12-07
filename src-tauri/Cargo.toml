@@ -38,7 +38,7 @@ zeroize = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json", "form", "http2"] }
 # Fournisseur crypto « ring » pour rustls (pas d'aws-lc : ni cmake ni C supplémentaire).
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-jsonwebtoken = { version = "11", default-features = false, features = ["rust_crypto"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 open = "5"
 sha2 = "0.11.0"
 url = "2.5.8"
