@@ -20,6 +20,22 @@ de texte à sa release GitHub.
 - Paquet Debian et Ubuntu (`.deb`, préversion) : Debian 12 ou plus récent, Ubuntu 22.04
   ou plus récent et leurs dérivées, joint à chaque release avec une empreinte signée.
 
+## [1.16.0] - 2026-12-08
+
+### English
+
+**Added**
+- Keychain: choice of key type when generating a key. Ed25519 remains the default and
+  recommended type; RSA 3072 and ECDSA P-384 are offered for servers or security
+  policies that require them, or that rule out 256-bit curves.
+
+### Français
+
+**Ajouté**
+- Trousseau : choix du type de clé à la génération. Ed25519 reste le type par défaut et
+  recommandé ; RSA 3072 et ECDSA P-384 sont proposés pour les serveurs ou politiques de
+  sécurité qui les exigent, ou qui écartent les courbes de 256 bits.
+
 ## [1.15.2] - 2026-12-07
 
 ### English

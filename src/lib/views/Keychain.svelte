@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t, tn } from "../i18n/index.svelte";
-  import { api, type Identity } from "../api";
+  import { api, type Identity, type KeyKind } from "../api";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import Icon from "../components/Icon.svelte";
   import IdentityForm from "../components/IdentityForm.svelte";
@@ -14,7 +14,17 @@
   let generating = $state(false);
   let genLabel = $state("");
   let genUser = $state("");
+  let genKind = $state<KeyKind>("ed25519");
+  let genBusy = $state(false);
   let generated = $state<Identity | null>(null);
+
+  // Ed25519 par défaut ; RSA 3072 et ECDSA P-384 pour les serveurs ou politiques de
+  // sécurité qui les exigent.
+  const KINDS: { kind: KeyKind; name: string; hint: "keychain.kind.ed25519" | "keychain.kind.rsa" | "keychain.kind.ecdsa" }[] = [
+    { kind: "ed25519", name: "Ed25519", hint: "keychain.kind.ed25519" },
+    { kind: "rsa3072", name: "RSA 3072", hint: "keychain.kind.rsa" },
+    { kind: "ecdsa-p384", name: "ECDSA P-384", hint: "keychain.kind.ecdsa" },
+  ];
 
   const usage = (id: string) => data.hosts.filter((h) => h.identityId === id).length;
 
@@ -41,11 +51,15 @@
 
   async function generate(e: SubmitEvent) {
     e.preventDefault();
+    if (genBusy) return;
+    genBusy = true;
     try {
-      generated = await api.identityGenerateKey(genLabel, genUser || null);
+      generated = await api.identityGenerateKey(genLabel, genUser || null, genKind);
       await reload();
     } catch (err) {
       handleError(err);
+    } finally {
+      genBusy = false;
     }
   }
 
@@ -53,6 +67,7 @@
     generating = false;
     generated = null;
     genLabel = genUser = "";
+    genKind = "ed25519";
   }
 
   async function confirmDelete() {
@@ -143,6 +158,25 @@
           <span>{t("keychain.user")}</span>
           <input class="input" bind:value={genUser} placeholder={t("common.optional")} spellcheck="false" />
         </label>
+        <div class="field span2">
+          <span>{t("keychain.keyType")}</span>
+          <div class="kinds" role="radiogroup" aria-label={t("keychain.keyType")}>
+            {#each KINDS as k (k.kind)}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={genKind === k.kind}
+                class="kind"
+                class:selected={genKind === k.kind}
+                disabled={genBusy}
+                onclick={() => (genKind = k.kind)}
+              >
+                <strong>{k.name}</strong>
+                <small>{t(k.hint)}</small>
+              </button>
+            {/each}
+          </div>
+        </div>
       </form>
     {/if}
     {#snippet footer()}
@@ -151,7 +185,9 @@
         <button class="btn primary" onclick={closeGenerate}>{t("common.done")}</button>
       {:else}
         <button class="btn" onclick={closeGenerate}>{t("common.cancel")}</button>
-        <button class="btn primary" type="submit" form="gen-form" disabled={!genLabel}>{t("keychain.generateAction")}</button>
+        <button class="btn primary" type="submit" form="gen-form" disabled={!genLabel || genBusy}>
+          {t(genBusy ? "keychain.generating" : "keychain.generateAction")}
+        </button>
       {/if}
     {/snippet}
   </Modal>
@@ -250,6 +286,38 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 14px;
+  }
+  .span2 {
+    grid-column: span 2;
+  }
+  .kinds {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .kind {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .kind strong {
+    color: var(--text);
+    font-size: 13.5px;
+  }
+  .kind small {
+    font-size: 12px;
+  }
+  .kind.selected {
+    border-color: var(--accent);
+    box-shadow: var(--ring);
   }
   .empty-icon {
     display: grid;

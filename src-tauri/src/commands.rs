@@ -8,7 +8,8 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 // Même analyseur de clés que russh (une seule version de ssh-key) : une clé acceptée
 // ici est une clé que la connexion saura utiliser.
-use russh::keys::ssh_key::{Kdf, LineEnding};
+use russh::keys::ssh_key::private::{KeypairData, RsaKeypair};
+use russh::keys::ssh_key::{EcdsaCurve, Kdf, LineEnding};
 use russh::keys::{Algorithm, HashAlg, PrivateKey};
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Manager, State};
@@ -473,17 +474,33 @@ pub fn identity_delete(state: State<'_, AppState>, id: Uuid) -> CmdResult<()> {
     })
 }
 
-/// Génère une paire de clés Ed25519 et l'enregistre directement dans le trousseau.
+/// Types de clé proposés à la création : Ed25519 par défaut ; RSA 3072 et ECDSA P-384
+/// pour les politiques qui les exigent (ou qui écartent les courbes de 256 bits).
+fn new_private_key(kind: &str) -> CmdResult<PrivateKey> {
+    let keygen = |_| CmdError::new("internal", tr!("err.keygen"));
+    let rng = &mut rand::rng();
+    match kind {
+        "ed25519" => PrivateKey::random(rng, Algorithm::Ed25519).map_err(keygen),
+        "rsa3072" => {
+            let pair = RsaKeypair::random(rng, 3072).map_err(keygen)?;
+            PrivateKey::new(KeypairData::from(pair), "").map_err(keygen)
+        }
+        "ecdsa-p384" => PrivateKey::random(rng, Algorithm::Ecdsa { curve: EcdsaCurve::NistP384 }).map_err(keygen),
+        _ => Err(CmdError::invalid(tr!("err.keyType"))),
+    }
+}
+
+/// Génère une paire de clés et l'enregistre directement dans le trousseau.
 #[tauri::command(async)]
 pub fn identity_generate_key(
     state: State<'_, AppState>,
     label: String,
     username: Option<String>,
+    kind: Option<String>,
 ) -> CmdResult<IdentityView> {
     let label = required(&label, &tr!("field.name"))?;
     let username = optional(username, &tr!("field.username"))?;
-    let mut key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519)
-        .map_err(|_| CmdError::new("internal", tr!("err.keygen")))?;
+    let mut key = new_private_key(kind.as_deref().unwrap_or("ed25519"))?;
     key.set_comment(format!("{}:{label}", crate::identity::SLUG));
     let pem = key.to_openssh(LineEnding::LF).map_err(|_| CmdError::new("internal", tr!("err.keyEncode")))?;
 
@@ -837,6 +854,21 @@ mod tests {
         validate_key(&identity_with_key(&pem, None)).unwrap();
         assert!(validate_key(&identity_with_key(&pem, Some("mauvaise"))).is_err());
         assert!(key_info(&Secret::new(pem.as_str())).unwrap().encrypted);
+    }
+
+    /// Les trois types proposés : clé utilisable, algorithme et taille attendus.
+    #[test]
+    fn generated_key_types() {
+        for (kind, algorithm) in [("ed25519", "ssh-ed25519"), ("rsa3072", "ssh-rsa"), ("ecdsa-p384", "ecdsa-sha2-nistp384")] {
+            let key = new_private_key(kind).unwrap();
+            if let Some(rsa) = key.key_data().rsa() {
+                assert_eq!(rsa.key_size(), 3072);
+            }
+            let identity = identity_with_key(&key.to_openssh(LineEnding::LF).unwrap(), None);
+            validate_key(&identity).unwrap();
+            assert_eq!(key_info(identity.private_key.as_ref().unwrap()).unwrap().algorithm, algorithm, "{kind}");
+        }
+        assert!(new_private_key("dsa").is_err());
     }
 
     #[test]

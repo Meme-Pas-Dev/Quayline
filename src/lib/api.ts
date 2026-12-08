@@ -59,6 +59,9 @@ export interface Identity {
 /** Les secrets existants ne sont jamais renvoyés : on indique quoi en faire. */
 export type SecretField = { action: "keep" } | { action: "clear" } | { action: "set"; value: string };
 
+/** Types de clé proposés à la création (Ed25519 par défaut). */
+export type KeyKind = "ed25519" | "rsa3072" | "ecdsa-p384";
+
 export interface IdentityInput {
   id: string | null;
   label: string;
@@ -329,8 +332,8 @@ export const api = {
   identityDelete: (id: string) => invoke<void>("identity_delete", { id }),
   /** Copie le mot de passe (par le backend) ; renvoie le délai d'effacement en secondes. */
   identityCopyPassword: (id: string) => invoke<number>("identity_copy_password", { id }),
-  identityGenerateKey: (label: string, username: string | null) =>
-    invoke<Identity>("identity_generate_key", { label, username }),
+  identityGenerateKey: (label: string, username: string | null, kind: KeyKind) =>
+    invoke<Identity>("identity_generate_key", { label, username, kind }),
 
   sshOpen: (
     hostId: string,
