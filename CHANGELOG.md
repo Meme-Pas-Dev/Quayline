@@ -20,6 +20,24 @@ de texte à sa release GitHub.
 - Paquet Debian et Ubuntu (`.deb`, préversion) : Debian 12 ou plus récent, Ubuntu 22.04
   ou plus récent et leurs dérivées, joint à chaque release avec une empreinte signée.
 
+## [1.16.1] - 2026-12-10
+
+### English
+
+**Security**
+- p521 0.14.1 (RUSTSEC-2026-0662): private key leak risk with certain ECDSA P-521
+  signing functions. Only concerns P-521 SSH keys imported into the keychain (Quayline
+  does not generate this type); ecdsa 0.17.1 and serde 1.0.230 (previous versions
+  withdrawn).
+
+### Français
+
+**Sécurité**
+- p521 0.14.1 (RUSTSEC-2026-0662) : risque de fuite de la clé privée avec certaines
+  fonctions de signature ECDSA P-521. Ne concerne que les clés SSH P-521 importées dans
+  le trousseau (Quayline ne génère pas ce type) ; ecdsa 0.17.1 et serde 1.0.230
+  (versions précédentes retirées).
+
 ## [1.16.0] - 2026-12-08
 
 ### English
