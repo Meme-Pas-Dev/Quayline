@@ -20,6 +20,49 @@ de texte à sa release GitHub.
 - Paquet Debian et Ubuntu (`.deb`, préversion) : Debian 12 ou plus récent, Ubuntu 22.04
   ou plus récent et leurs dérivées, joint à chaque release avec une empreinte signée.
 
+## [1.17.0] - 2026-12-22
+
+### English
+
+**Added**
+- Post-quantum SSH. The key exchange is now post-quantum with OpenSSH 9.0 and later
+  (ML-KEM from 9.9, NTRU Prime before), protecting sessions recorded today against a
+  future quantum computer. A security setting can require it.
+- Keychain: ML-DSA-44 + Ed25519 keys, hybrid post-quantum keys accepted by OpenSSH
+  10.6 and later, can be generated or imported. With such a server, the server's own
+  key is post-quantum too for a new server or one already known by such a key; a
+  server already known by a classic key keeps it, with no false "key changed" alert.
+- Sessions show their protection: "Post-quantum" (encryption, your authentication and
+  the server's), "Post-quantum encryption" (encryption only) or "Classic exchange",
+  with the details in a tooltip.
+
+**Security**
+- Vite 7.3.8 (GHSA-p4f5-76q4-ffq7), tool used to build the interface: its development
+  server could run code sent from the network when exposed on it. Quayline's only
+  listens locally, and Vite is not part of the delivered application.
+
+### Français
+
+**Ajouté**
+- SSH post-quantique. L'échange de clés est désormais post-quantique avec OpenSSH 9.0 et
+  plus récent (ML-KEM depuis la 9.9, NTRU Prime avant), ce qui protège les sessions
+  enregistrées aujourd'hui contre un futur ordinateur quantique. Un réglage de sécurité
+  permet de l'exiger.
+- Trousseau : clés ML-DSA-44 + Ed25519, hybrides post-quantiques acceptées par OpenSSH
+  10.6 et plus récent, à la génération comme à l'import. Avec un tel serveur, sa propre
+  clé est aussi post-quantique pour un nouveau serveur ou un serveur déjà connu par une
+  telle clé ; un serveur déjà connu par une clé classique la garde, sans fausse alerte
+  « clé modifiée ».
+- Les sessions indiquent leur protection : « Post-quantique » (chiffrement, votre
+  authentification et celle du serveur), « Chiffrement post-quantique » (chiffrement
+  seul) ou « Échange classique », avec le détail en infobulle.
+
+**Sécurité**
+- Vite 7.3.8 (GHSA-p4f5-76q4-ffq7), outil de construction de l'interface : son serveur
+  de développement pouvait exécuter du code envoyé par le réseau lorsqu'il y était
+  exposé. Celui de Quayline n'écoute qu'en local, et Vite ne fait pas partie de
+  l'application livrée.
+
 ## [1.16.1] - 2026-12-10
 
 ### English

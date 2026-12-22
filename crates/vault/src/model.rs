@@ -101,6 +101,9 @@ pub struct Settings {
     /// après la dernière connexion pendant lequel la session du fournisseur suffit ;
     /// au-delà, ou à 0, une nouvelle authentification est exigée.
     pub oidc_reauth_minutes: u32,
+    /// Refuser une connexion SSH/SFTP dont l'échange de clés n'est pas post-quantique
+    /// (hybride ML-KEM ou NTRU Prime avec X25519) ; sinon il est seulement préféré.
+    pub require_post_quantum: bool,
 }
 
 impl Default for Settings {
@@ -114,6 +117,7 @@ impl Default for Settings {
             lock_on_system_events: true,
             check_updates: None,
             oidc_reauth_minutes: 15,
+            require_post_quantum: false,
         }
     }
 }

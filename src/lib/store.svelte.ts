@@ -1,4 +1,4 @@
-import { api, errorCode, errorMessage, type Host, type Identity, type Settings, type TransferEvent } from "./api";
+import { api, errorCode, errorMessage, type Host, type Identity, type Settings, type TransferEvent , type Security } from "./api";
 import { toast } from "./components/toast.svelte";
 import { t } from "./i18n/index.svelte";
 import { display } from "./display.svelte";
@@ -28,6 +28,8 @@ export interface SessionTab {
   attempt: number;
   /** Incrémenté pour demander la déconnexion en gardant l'onglet ouvert. */
   disconnect: number;
+  /** Protection de la connexion en cours (SSH, SFTP) face au quantique. */
+  security: Security | null;
 }
 
 /** Navigation : une vue (hôtes, trousseau, réglages) ou une session active. */
@@ -105,6 +107,7 @@ export function openSession(host: Host, kind: "ssh" | "sftp" = "ssh") {
     pending: false,
     attempt: 0,
     disconnect: 0,
+    security: null,
   });
   ui.active = key;
 }
@@ -142,6 +145,7 @@ export function openLocalTerminal() {
     pending: false,
     attempt: 0,
     disconnect: 0,
+    security: null,
   });
   ui.active = key;
 }

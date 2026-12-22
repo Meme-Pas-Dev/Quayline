@@ -60,7 +60,7 @@ export interface Identity {
 export type SecretField = { action: "keep" } | { action: "clear" } | { action: "set"; value: string };
 
 /** Types de clé proposés à la création (Ed25519 par défaut). */
-export type KeyKind = "ed25519" | "rsa3072" | "ecdsa-p384";
+export type KeyKind = "ed25519" | "rsa3072" | "ecdsa-p384" | "mldsa44-ed25519";
 
 export interface IdentityInput {
   id: string | null;
@@ -82,6 +82,8 @@ export interface Settings {
   check_updates: boolean | null;
   /** Délai de grâce du fournisseur d'identité, en minutes ; 0 = à chaque déverrouillage. */
   oidc_reauth_minutes: number;
+  /** Refuser les connexions SSH/SFTP dont l'échange de clés n'est pas post-quantique. */
+  require_post_quantum: boolean;
 }
 
 export interface UpdateInfo {
@@ -127,7 +129,7 @@ export interface HostKeyChange {
 }
 
 export interface SettingChange {
-  setting: "autoLockMinutes" | "clipboardClearSeconds" | "lockClosesSessions" | "lockOnSystemEvents" | "oidcReauthMinutes";
+  setting: "autoLockMinutes" | "clipboardClearSeconds" | "lockClosesSessions" | "lockOnSystemEvents" | "oidcReauthMinutes" | "requirePostQuantum";
   current: number | boolean;
   imported: number | boolean;
   weaker: boolean;
@@ -165,6 +167,19 @@ export interface Fido2Device {
   pinRetries: number | null;
 }
 
+/** Ce qui protège une connexion face à un futur ordinateur quantique. */
+export interface Security {
+  /** Échange de clés négocié (chiffrement de la session). */
+  kex: string;
+  kexPostQuantum: boolean;
+  /** Algorithme de la clé présentée par le serveur. */
+  hostKey: string;
+  hostKeyPostQuantum: boolean;
+  /** Algorithme de la clé de l'utilisateur, ou « password » / « keyboard-interactive ». */
+  auth: string;
+  authPostQuantum: boolean;
+}
+
 export type SessionEvent =
   | { type: "status"; state: "connecting" | "authenticating" }
   | {
@@ -186,8 +201,9 @@ export type SessionEvent =
       /** « hôte:port » si les textes viennent du serveur (keyboard-interactive). */
       fromServer: string | null;
     }
-  | { type: "connected" }
-  | { type: "sftpReady"; home: string }
+  /** `security` : null pour le terminal local. */
+  | { type: "connected"; security: Security | null }
+  | { type: "sftpReady"; home: string; security: Security }
   | { type: "closed"; error: string | null };
 
 export interface FileEntry {

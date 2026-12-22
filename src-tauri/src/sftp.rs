@@ -218,7 +218,7 @@ pub fn sftp_open(app: AppHandle, host_id: Uuid, events: Channel<SessionEvent>) -
     tauri::async_runtime::spawn(async move {
         let asker = Asker::new(&app, &events);
         match connect(&asker, target).await {
-            Ok((sftp, ssh_handle, home)) => {
+            Ok((sftp, ssh_handle, home, security)) => {
                 let ssh = Arc::new(ssh_handle);
                 let registered = {
                     let manager = app.state::<SftpManager>();
@@ -236,7 +236,7 @@ pub fn sftp_open(app: AppHandle, host_id: Uuid, events: Channel<SessionEvent>) -
                     });
                     return;
                 }
-                let _ = events.send(SessionEvent::SftpReady { home });
+                let _ = events.send(SessionEvent::SftpReady { home, security });
                 watch(&app, id, &ssh).await;
                 // Connexion perdue alors que l'explorateur était ouvert : fermée ici, et
                 // l'interface propose de se reconnecter, comme pour un terminal.
@@ -274,8 +274,8 @@ async fn watch(app: &AppHandle, id: Uuid, ssh: &client::Handle<HostKeyVerifier>)
 async fn connect(
     asker: &Asker,
     target: Target,
-) -> Result<(SftpSession, client::Handle<HostKeyVerifier>, String), String> {
-    let session = ssh::establish(asker, target).await?;
+) -> Result<(SftpSession, client::Handle<HostKeyVerifier>, String, ssh::Security), String> {
+    let (session, security) = ssh::establish(asker, target).await?;
     let channel = session.channel_open_session().await.map_err(|e| tr!("err.ssh.channel", detail = e))?;
     channel
         .request_subsystem(true, "sftp")
@@ -283,7 +283,7 @@ async fn connect(
         .map_err(|e| tr!("err.sftp.refused", detail = e))?;
     let sftp = SftpSession::new(channel.into_stream()).await.map_err(|e| tr!("err.sftp.init", detail = e))?;
     let home = sftp.canonicalize(".").await.unwrap_or_else(|_| "/".into());
-    Ok((sftp, session, home))
+    Ok((sftp, session, home, security))
 }
 
 #[tauri::command]

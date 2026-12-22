@@ -202,7 +202,7 @@ pub struct HostKeyChange {
 #[serde(rename_all = "camelCase")]
 pub struct SettingChange {
     /// `autoLockMinutes`, `clipboardClearSeconds`, `lockClosesSessions`,
-    /// `lockOnSystemEvents` ou `oidcReauthMinutes`.
+    /// `lockOnSystemEvents`, `oidcReauthMinutes` ou `requirePostQuantum`.
     pub setting: &'static str,
     pub current: serde_json::Value,
     pub imported: serde_json::Value,
@@ -247,6 +247,12 @@ pub fn security_changes(current: &Settings, imported: &Settings) -> Vec<SettingC
         // 0 = nouvelle connexion à chaque déverrouillage : plus le délai est long,
         // moins c'est protecteur.
         imported.oidc_reauth_minutes > current.oidc_reauth_minutes,
+    );
+    push(
+        "requirePostQuantum",
+        current.require_post_quantum.into(),
+        imported.require_post_quantum.into(),
+        current.require_post_quantum && !imported.require_post_quantum,
     );
     push(
         "clipboardClearSeconds",
@@ -510,6 +516,18 @@ mod tests {
         assert!(security_changes(&current, &imported).iter().all(|c| !c.weaker));
         let imported = Settings { auto_lock_minutes: 30, ..current.clone() };
         assert!(security_changes(&current, &imported)[0].weaker);
+    }
+
+    /// Une sauvegarde qui n'exige plus l'échange post-quantique est signalée.
+    #[test]
+    fn dropping_post_quantum_requirement_is_weaker() {
+        let current = Settings { require_post_quantum: true, ..Settings::default() };
+        let changes = security_changes(&current, &Settings::default());
+        assert_eq!((changes.len(), changes[0].setting, changes[0].weaker), (1, "requirePostQuantum", true));
+        assert!(!security_changes(&Settings::default(), &current)[0].weaker);
+        // Réglages d'une sauvegarde antérieure, sans ce champ : non exigé.
+        let old: Settings = serde_json::from_str(r#"{"auto_lock_minutes":10}"#).unwrap();
+        assert!(!old.require_post_quantum);
     }
 
     #[test]

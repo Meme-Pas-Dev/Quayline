@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, tn } from "../i18n/index.svelte";
+  import { t, tn, type MessageKey } from "../i18n/index.svelte";
   import { api, type Identity, type KeyKind } from "../api";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import Icon from "../components/Icon.svelte";
@@ -18,10 +18,12 @@
   let genBusy = $state(false);
   let generated = $state<Identity | null>(null);
 
-  // Ed25519 par défaut ; RSA 3072 et ECDSA P-384 pour les serveurs ou politiques de
-  // sécurité qui les exigent.
-  const KINDS: { kind: KeyKind; name: string; hint: "keychain.kind.ed25519" | "keychain.kind.rsa" | "keychain.kind.ecdsa" }[] = [
+  // Ed25519 par défaut ; ML-DSA-44 + Ed25519, hybride post-quantique, pour les serveurs
+  // OpenSSH 10.6 ou plus récents ; RSA 3072 et ECDSA P-384 pour les serveurs ou
+  // politiques de sécurité qui les exigent.
+  const KINDS: { kind: KeyKind; name: string; hint: MessageKey }[] = [
     { kind: "ed25519", name: "Ed25519", hint: "keychain.kind.ed25519" },
+    { kind: "mldsa44-ed25519", name: "ML-DSA-44 + Ed25519", hint: "keychain.kind.mldsa" },
     { kind: "rsa3072", name: "RSA 3072", hint: "keychain.kind.rsa" },
     { kind: "ecdsa-p384", name: "ECDSA P-384", hint: "keychain.kind.ecdsa" },
   ];

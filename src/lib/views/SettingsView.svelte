@@ -275,6 +275,16 @@
       </div>
       <div class="setting">
         <div>
+          <strong>{t("settings.postQuantum")}</strong>
+          <p>{t("settings.postQuantumHint")}</p>
+        </div>
+        <select aria-label={t("settings.postQuantum")} class="input" bind:value={settings.require_post_quantum} onchange={save}>
+          <option value={false}>{t("settings.postQuantumPreferred")}</option>
+          <option value={true}>{t("settings.postQuantumRequired")}</option>
+        </select>
+      </div>
+      <div class="setting">
+        <div>
           <strong>{t("settings.clipboard")}</strong>
           <p>{t("settings.clipboardHint")}</p>
         </div>

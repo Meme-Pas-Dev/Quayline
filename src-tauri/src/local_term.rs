@@ -153,7 +153,7 @@ pub fn local_term_open(
         }
     });
 
-    let _ = events.send(SessionEvent::Connected);
+    let _ = events.send(SessionEvent::Connected { security: None });
     // Fin du shell : la session est retirée (sous Windows, c'est ce qui termine la
     // lecture), puis l'interface est prévenue.
     let waiter_app = app.clone();

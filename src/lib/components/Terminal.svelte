@@ -85,6 +85,7 @@
         break;
       case "connected":
         tab.status = "connected";
+        tab.security = e.security;
         refit();
         if (visible) term?.focus();
         break;

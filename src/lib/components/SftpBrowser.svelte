@@ -24,6 +24,7 @@
   import TextEditor from "./TextEditor.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import { toast } from "./toast.svelte";
+  import { quantumDetails, quantumLabel, quantumLevel } from "../security";
   import { externalEdits, openExternal, overwriteExternal, stopExternal } from "../edits.svelte";
 
   let { tab, visible }: { tab: SessionTab; visible: boolean } = $props();
@@ -91,6 +92,7 @@
         break;
       case "sftpReady":
         tab.status = "connected";
+        tab.security = e.security;
         remoteHome = e.home;
         loadRemote(e.home);
         break;
@@ -227,6 +229,13 @@
       <span class="dot {tab.status}"></span>
       <strong>SFTP</strong>
       <span class="mono">{host ? `${host.username ?? ""}${host.username ? "@" : ""}${host.hostname}` : ""}</span>
+      {#if ready && tab.security}
+        {@const level = quantumLevel(tab.security)}
+        <span class="kex {level}" title={quantumDetails(tab.security)}>
+          <Icon name={level === "classic" ? "alert" : "shield"} size={13} />
+          {quantumLabel(tab.security)}
+        </span>
+      {/if}
     </div>
     {#if tab.status === "closed"}
       <span class="err">{tab.error ?? t("sftp.connectionClosed")}</span>
@@ -430,6 +439,24 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .kex {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .kex.full {
+    color: var(--success);
+    border-color: color-mix(in srgb, var(--success) 40%, transparent);
+  }
+  .kex.encryption {
+    color: var(--text);
   }
   .dot {
     width: 8px;

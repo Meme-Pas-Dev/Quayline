@@ -113,10 +113,12 @@
     lockClosesSessions: "settings.lockSessions",
     clipboardClearSeconds: "settings.clipboard",
     oidcReauthMinutes: "settings.oidcReauth",
+    requirePostQuantum: "settings.postQuantum",
   };
 
   function settingValue(c: SettingChange, value: number | boolean): string {
     if (c.setting === "lockClosesSessions") return t(value ? "settings.lockSessionsClose" : "settings.lockSessionsKeep");
+    if (c.setting === "requirePostQuantum") return t(value ? "settings.postQuantumRequired" : "settings.postQuantumPreferred");
     if (typeof value === "boolean") return t(value ? "common.yes" : "common.no");
     if (c.setting === "oidcReauthMinutes" && value === 0) return t("settings.oidcReauthAlways");
     if (value === 0) return t("duration.never");

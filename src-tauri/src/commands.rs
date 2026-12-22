@@ -475,7 +475,8 @@ pub fn identity_delete(state: State<'_, AppState>, id: Uuid) -> CmdResult<()> {
 }
 
 /// Types de clé proposés à la création : Ed25519 par défaut ; RSA 3072 et ECDSA P-384
-/// pour les politiques qui les exigent (ou qui écartent les courbes de 256 bits).
+/// pour les politiques qui les exigent (ou qui écartent les courbes de 256 bits) ;
+/// ML-DSA-44 + Ed25519, hybride post-quantique (serveur OpenSSH 10.6 ou plus récent).
 fn new_private_key(kind: &str) -> CmdResult<PrivateKey> {
     let keygen = |_| CmdError::new("internal", tr!("err.keygen"));
     let rng = &mut rand::rng();
@@ -486,6 +487,7 @@ fn new_private_key(kind: &str) -> CmdResult<PrivateKey> {
             PrivateKey::new(KeypairData::from(pair), "").map_err(keygen)
         }
         "ecdsa-p384" => PrivateKey::random(rng, Algorithm::Ecdsa { curve: EcdsaCurve::NistP384 }).map_err(keygen),
+        "mldsa44-ed25519" => PrivateKey::random(rng, Algorithm::MlDsa44Ed25519).map_err(keygen),
         _ => Err(CmdError::invalid(tr!("err.keyType"))),
     }
 }
@@ -859,7 +861,12 @@ mod tests {
     /// Les trois types proposés : clé utilisable, algorithme et taille attendus.
     #[test]
     fn generated_key_types() {
-        for (kind, algorithm) in [("ed25519", "ssh-ed25519"), ("rsa3072", "ssh-rsa"), ("ecdsa-p384", "ecdsa-sha2-nistp384")] {
+        for (kind, algorithm) in [
+            ("ed25519", "ssh-ed25519"),
+            ("rsa3072", "ssh-rsa"),
+            ("ecdsa-p384", "ecdsa-sha2-nistp384"),
+            ("mldsa44-ed25519", "ssh-mldsa44-ed25519"),
+        ] {
             let key = new_private_key(kind).unwrap();
             if let Some(rsa) = key.key_data().rsa() {
                 assert_eq!(rsa.key_size(), 3072);

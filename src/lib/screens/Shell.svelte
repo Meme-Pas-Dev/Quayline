@@ -5,6 +5,7 @@
   import Logo from "../components/Logo.svelte";
   import { APP_NAME } from "../identity";
   import { KEYS, shortcut } from "../platform";
+  import { quantumDetails, quantumLabel, quantumLevel } from "../security";
   import SftpBrowser from "../components/SftpBrowser.svelte";
   import Terminal from "../components/Terminal.svelte";
   import {
@@ -145,9 +146,16 @@
         {#each ui.sessions as s (s.key)}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div class="session-item" class:active={ui.active === s.key} oncontextmenu={(e) => openMenu(e, s.key)}>
-            <button class="session-main" onclick={() => (ui.active = s.key)} title={t(statusLabel[s.status])}>
+            <button
+              class="session-main"
+              onclick={() => (ui.active = s.key)}
+              title={s.status === "connected" && s.security ? quantumDetails(s.security) : t(statusLabel[s.status])}
+            >
               <span class="dot {s.status}" class:pending={s.pending}></span>
               <span class="label">{s.label}</span>
+              {#if s.status === "connected" && s.security && quantumLevel(s.security) !== "classic"}
+                <span class="pq {quantumLevel(s.security)}" aria-label={quantumLabel(s.security)}><Icon name="shield" size={13} /></span>
+              {/if}
               <span class="kind" title={t(s.kind === "sftp" ? "shell.sftpBrowser" : s.kind === "local" ? "localTerm.label" : "shell.sshTerminal")}>
                 <Icon name={s.kind === "sftp" ? "folder" : s.kind === "local" ? "laptop" : "terminal"} size={13} />
               </span>
@@ -364,6 +372,16 @@
   }
   .session-item.active .session-main {
     color: var(--text);
+  }
+  .pq {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .pq.full {
+    color: var(--success);
+  }
+  .pq.encryption {
+    color: var(--text-faint);
   }
   .kind {
     display: grid;

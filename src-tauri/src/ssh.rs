@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use russh::client::{self, KeyboardInteractiveAuthResponse};
+use russh::client::{self, AuthResult, KeyboardInteractiveAuthResponse};
 use russh::keys::{HashAlg, PrivateKey, PrivateKeyWithHashAlg, PublicKey};
 use russh::{ChannelMsg, Disconnect};
 use serde::Serialize;
@@ -65,15 +65,43 @@ pub enum SessionEvent {
         /// imite une fenêtre de l'application (« mot de passe maître »…).
         from_server: Option<String>,
     },
-    Connected,
+    /// Session ouverte ; `security` absent pour le terminal local.
+    Connected {
+        security: Option<Security>,
+    },
     /// Explorateur SFTP prêt ; `home` est le dossier de départ.
     SftpReady {
         home: String,
+        security: Security,
     },
     #[serde(rename_all = "camelCase")]
     Closed {
         error: Option<String>,
     },
+}
+
+/// Ce qui protège une connexion face à un futur ordinateur quantique : le chiffrement
+/// (échange de clés), l'authentification de l'utilisateur et celle du serveur.
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Security {
+    pub kex: String,
+    pub kex_post_quantum: bool,
+    /// Algorithme de la clé d'hôte présentée par le serveur.
+    pub host_key: String,
+    pub host_key_post_quantum: bool,
+    /// Algorithme de la clé de l'utilisateur, ou `password` / `keyboard-interactive`.
+    pub auth: String,
+    /// Clé post-quantique, ou méthode sans clé publique (mot de passe, code) : un
+    /// ordinateur quantique ne la retrouve pas, et elle circule dans le canal chiffré.
+    pub auth_post_quantum: bool,
+}
+
+/// Méthode qui a authentifié l'utilisateur.
+enum ClientAuth {
+    Key(String),
+    Password,
+    KeyboardInteractive,
 }
 
 #[derive(Clone, Serialize)]
@@ -156,6 +184,9 @@ pub(crate) struct Target {
     password: Option<Secret>,
     private_key: Option<Secret>,
     key_passphrase: Option<Secret>,
+    require_post_quantum: bool,
+    /// Algorithme de la clé d'hôte déjà enregistrée pour cet hôte et ce port.
+    known_host_key: Option<String>,
 }
 
 impl Target {
@@ -170,6 +201,13 @@ impl Target {
                 password: identity.and_then(|i| i.password.clone()),
                 private_key: identity.and_then(|i| i.private_key.clone()),
                 key_passphrase: identity.and_then(|i| i.key_passphrase.clone()),
+                require_post_quantum: v.data.settings.require_post_quantum,
+                known_host_key: v
+                    .data
+                    .known_hosts
+                    .iter()
+                    .find(|k| k.hostname == host.hostname && k.port == host.port)
+                    .map(|k| k.algorithm.clone()),
             })
         })
     }
@@ -266,24 +304,50 @@ impl Asker {
     }
 }
 
+/// Échanges de clés hybrides post-quantiques (un secret partagé reste sûr face à un
+/// futur ordinateur quantique tant que l'une des deux moitiés tient).
+const POST_QUANTUM_KEX: &[&str] =
+    &["mlkem768x25519-sha256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com"];
+
+pub(crate) fn is_post_quantum(kex: &str) -> bool {
+    POST_QUANTUM_KEX.contains(&kex)
+}
+
+/// Clé de signature hybride ML-DSA (`ssh-mldsa44-ed25519`, `ssh-mldsa87-p384`…).
+fn is_post_quantum_key(algorithm: &str) -> bool {
+    algorithm.starts_with("ssh-mldsa")
+}
+
 /// Algorithmes de russh par défaut (pas de SHA-1 ni de CBC pour l'échange de clés, le
 /// chiffrement et l'intégrité), sans `ssh-rsa` pour la clé d'hôte : signature SHA-1,
 /// refusée par défaut par OpenSSH depuis la version 8.8. Les clés RSA restent
-/// acceptées avec `rsa-sha2-256` / `rsa-sha2-512`.
-fn preferred_algorithms() -> russh::Preferred {
-    let key = russh::Preferred::DEFAULT
+/// acceptées avec `rsa-sha2-256` / `rsa-sha2-512`. Échanges post-quantiques en tête.
+///
+/// Clés d'hôte ML-DSA en tête pour un serveur encore inconnu ou déjà connu par une
+/// telle clé ; en dernier si Quayline connaît déjà une clé classique du serveur, pour
+/// qu'il présente toujours la même (pas de fausse alerte « clé modifiée »).
+fn preferred_algorithms(known_host_key: Option<&str>) -> russh::Preferred {
+    let pq_first = known_host_key.is_none_or(is_post_quantum_key);
+    let mut key = russh::Preferred::DEFAULT
         .key
         .iter()
         .filter(|a| !matches!(a, russh::keys::Algorithm::Rsa { hash: None }))
         .cloned()
         .collect::<Vec<_>>();
+    if pq_first {
+        key.sort_by_key(|a| !is_post_quantum_key(a.as_str()));
+    }
     russh::Preferred { key: key.into(), ..russh::Preferred::DEFAULT }
 }
 
 /// Ouvre une connexion SSH authentifiée : TCP, vérification de la clé d'hôte, puis
 /// authentification. `target` est consommé : ses secrets sont effacés de la mémoire
 /// (Secret: ZeroizeOnDrop) dès la fin de l'authentification.
-pub(crate) async fn establish(asker: &Asker, target: Target) -> Result<client::Handle<HostKeyVerifier>, String> {
+/// Renvoie la session et ce qui la protège (chiffrement, authentifications).
+pub(crate) async fn establish(
+    asker: &Asker,
+    target: Target,
+) -> Result<(client::Handle<HostKeyVerifier>, Security), String> {
     let events = &asker.events;
     let _ = events.send(SessionEvent::Status { state: "connecting" });
 
@@ -291,7 +355,7 @@ pub(crate) async fn establish(asker: &Asker, target: Target) -> Result<client::H
         keepalive_interval: Some(Duration::from_secs(30)),
         keepalive_max: 3,
         nodelay: true,
-        preferred: preferred_algorithms(),
+        preferred: preferred_algorithms(target.known_host_key.as_deref()),
         ..Default::default()
     });
     // Le délai ne couvre que l'ouverture TCP : la vérification de l'empreinte par
@@ -309,11 +373,16 @@ pub(crate) async fn establish(asker: &Asker, target: Target) -> Result<client::H
     let _ = stream.set_nodelay(true);
 
     let rejection = Arc::new(Mutex::new(None));
+    let kex = Arc::new(Mutex::new(None));
+    let host_key = Arc::new(Mutex::new(None));
     let handler = HostKeyVerifier {
         asker: asker.clone(),
         hostname: target.hostname.clone(),
         port: target.port,
         rejection: rejection.clone(),
+        kex: kex.clone(),
+        host_key: host_key.clone(),
+        require_post_quantum: target.require_post_quantum,
     };
     let stalled = tr!("err.ssh.stalled", host = target.hostname, port = target.port);
     let handshake_and_auth = async {
@@ -332,12 +401,30 @@ pub(crate) async fn establish(asker: &Asker, target: Target) -> Result<client::H
             }
         };
         let _ = events.send(SessionEvent::Status { state: "authenticating" });
-        authenticate(&mut session, asker, &target).await?;
-        Ok(session)
+        let auth = authenticate(&mut session, asker, &target).await?;
+        Ok((session, auth))
     };
-    let session = server_deadline(|| asker.is_waiting(), SERVER_DEADLINE, handshake_and_auth, stalled).await?;
+    let (session, auth) = server_deadline(|| asker.is_waiting(), SERVER_DEADLINE, handshake_and_auth, stalled).await?;
     drop(target);
-    Ok(session)
+    let kex = kex.lock().unwrap_or_else(|p| p.into_inner()).take().unwrap_or_default();
+    let host_key = host_key.lock().unwrap_or_else(|p| p.into_inner()).take().unwrap_or_default();
+    let (auth, auth_post_quantum) = match auth {
+        ClientAuth::Key(algorithm) => {
+            let pq = is_post_quantum_key(&algorithm);
+            (algorithm, pq)
+        }
+        ClientAuth::Password => ("password".to_string(), true),
+        ClientAuth::KeyboardInteractive => ("keyboard-interactive".to_string(), true),
+    };
+    let security = Security {
+        kex_post_quantum: is_post_quantum(&kex),
+        kex,
+        host_key_post_quantum: is_post_quantum_key(&host_key),
+        host_key,
+        auth,
+        auth_post_quantum,
+    };
+    Ok((session, security))
 }
 
 /// Exécute `work` en lui laissant au plus `limit` de temps serveur : le décompte est
@@ -379,7 +466,7 @@ async fn run(
     events: &Channel<SessionEvent>,
     data: &Channel<InvokeResponseBody>,
 ) -> Result<(), String> {
-    let session = establish(&asker, target).await?;
+    let (session, security) = establish(&asker, target).await?;
     let channel = session.channel_open_session().await.map_err(|e| tr!("err.ssh.channel", detail = e))?;
     channel
         .request_pty(false, TERM, cols, rows, 0, 0, &[])
@@ -387,7 +474,7 @@ async fn run(
         .map_err(|e| tr!("err.ssh.pty", detail = e))?;
     channel.request_shell(false).await.map_err(|e| tr!("err.ssh.shell", detail = e))?;
     let (mut reader, writer) = channel.split();
-    let _ = events.send(SessionEvent::Connected);
+    let _ = events.send(SessionEvent::Connected { security: Some(security) });
 
     loop {
         tokio::select! {
@@ -435,7 +522,7 @@ async fn authenticate(
     session: &mut client::Handle<HostKeyVerifier>,
     asker: &Asker,
     target: &Target,
-) -> Result<(), String> {
+) -> Result<ClientAuth, String> {
     let username = match &target.username {
         Some(u) => u.clone(),
         None => {
@@ -457,16 +544,27 @@ async fn authenticate(
     let cancelled = || tr!("err.ssh.cancelled");
     let ssh_err = |e: russh::Error| tr!("err.ssh.auth", detail = e);
 
+    let mut key_accepted: Option<String> = None;
+    let done = |method: ClientAuth, key: &Option<String>| match key {
+        Some(algorithm) => ClientAuth::Key(algorithm.clone()),
+        None => method,
+    };
+
     // 1. Clé privée.
     if let Some(pem) = &target.private_key {
         if let Some(key) = load_key(pem, target.key_passphrase.as_ref(), asker).await? {
             let hash = session.best_supported_rsa_hash().await.map_err(ssh_err)?.flatten();
+            let algorithm = key.algorithm().to_string();
             let res = session
                 .authenticate_publickey(&username, PrivateKeyWithHashAlg::new(Arc::new(key), hash))
                 .await
                 .map_err(ssh_err)?;
-            if res.success() {
-                return Ok(());
+            match res {
+                AuthResult::Success => return Ok(ClientAuth::Key(algorithm)),
+                // Clé acceptée, mais le serveur demande un second facteur : c'est elle
+                // qui identifie l'utilisateur.
+                AuthResult::Failure { partial_success: true, .. } => key_accepted = Some(algorithm),
+                AuthResult::Failure { .. } => {}
             }
         }
     }
@@ -475,7 +573,7 @@ async fn authenticate(
     if let Some(password) = &target.password {
         let res = session.authenticate_password(&username, password.expose()).await.map_err(ssh_err)?;
         if res.success() {
-            return Ok(());
+            return Ok(done(ClientAuth::Password, &key_accepted));
         }
     }
 
@@ -484,7 +582,9 @@ async fn authenticate(
     let mut reply = session.authenticate_keyboard_interactive_start(&username, None).await.map_err(ssh_err)?;
     for _ in 0..8 {
         match reply {
-            KeyboardInteractiveAuthResponse::Success => return Ok(()),
+            KeyboardInteractiveAuthResponse::Success => {
+                return Ok(done(ClientAuth::KeyboardInteractive, &key_accepted));
+            }
             KeyboardInteractiveAuthResponse::Failure { .. } => break,
             KeyboardInteractiveAuthResponse::InfoRequest { name, instructions, prompts } => {
                 let responses: Vec<String> = if prompts.is_empty() {
@@ -527,7 +627,7 @@ async fn authenticate(
         let password = asker.secret(&label, &message, &label).await.ok_or_else(cancelled)?;
         let res = session.authenticate_password(&username, password.expose()).await.map_err(ssh_err)?;
         if res.success() {
-            return Ok(());
+            return Ok(done(ClientAuth::Password, &key_accepted));
         }
     }
     Err(tr!("err.ssh.authRefused"))
@@ -573,6 +673,11 @@ pub(crate) struct HostKeyVerifier {
     /// Raison d'un refus, à afficher à l'utilisateur. Refuser via `Ok(false)` plutôt
     /// qu'une erreur : russh interrompt alors proprement la négociation.
     rejection: Arc<Mutex<Option<String>>>,
+    /// Échange de clés négocié (le dernier, s'il y a renégociation).
+    kex: Arc<Mutex<Option<String>>>,
+    /// Algorithme de la clé d'hôte présentée.
+    host_key: Arc<Mutex<Option<String>>>,
+    require_post_quantum: bool,
 }
 
 impl HostKeyVerifier {
@@ -596,6 +701,28 @@ fn encode(key: &PublicKey) -> String {
 impl client::Handler for HostKeyVerifier {
     type Error = russh::Error;
 
+    /// Appelé après chaque échange de clés, avant l'authentification pour le premier :
+    /// un échange classique refusé ici ne laisse partir aucun secret.
+    async fn kex_done(
+        &mut self,
+        _shared_secret: Option<&[u8]>,
+        names: &russh::Names,
+        _session: &mut client::Session,
+    ) -> Result<(), Self::Error> {
+        let kex = names.kex.as_ref().to_string();
+        if self.require_post_quantum && !is_post_quantum(&kex) {
+            *self.rejection.lock().unwrap_or_else(|p| p.into_inner()) = Some(tr!(
+                "err.ssh.notPostQuantum",
+                host = self.hostname,
+                port = self.port,
+                kex = server_text(&kex, 64)
+            ));
+            return Err(russh::Error::Disconnect);
+        }
+        *self.kex.lock().unwrap_or_else(|p| p.into_inner()) = Some(kex);
+        Ok(())
+    }
+
     async fn check_server_key(
         &mut self,
         server_key: &russh::keys::PublicKeyOrCertificate,
@@ -607,6 +734,7 @@ impl client::Handler for HostKeyVerifier {
         let encoded = encode(&key);
         let fp = fingerprint(&key);
         let algorithm = key.algorithm().to_string();
+        *self.host_key.lock().unwrap_or_else(|p| p.into_inner()) = Some(algorithm.clone());
 
         let state = self.asker.app.state::<AppState>();
         let known: Option<KnownHost> = match state.with_vault(|v| {
@@ -686,10 +814,37 @@ mod tests {
 
     #[test]
     fn sha1_host_keys_are_not_offered() {
-        let key = preferred_algorithms().key;
+        let key = preferred_algorithms(Some("ssh-ed25519")).key;
         assert!(!key.iter().any(|a| matches!(a, russh::keys::Algorithm::Rsa { hash: None })));
         assert!(key.iter().any(|a| matches!(a, russh::keys::Algorithm::Rsa { hash: Some(_) })));
         assert!(key.contains(&russh::keys::Algorithm::Ed25519));
+    }
+
+    /// Échanges post-quantiques proposés en premier (ML-KEM pour OpenSSH 9.9 et plus,
+    /// NTRU Prime pour OpenSSH 9.0 à 9.8), et seuls reconnus comme tels.
+    #[test]
+    fn post_quantum_kex_first() {
+        let kex: Vec<String> = preferred_algorithms(None).kex.iter().map(|k| k.as_ref().to_string()).collect();
+        assert_eq!(kex[0], "mlkem768x25519-sha256");
+        assert!(kex.iter().any(|k| k == "sntrup761x25519-sha512@openssh.com"));
+        let first_classic = kex.iter().position(|k| !is_post_quantum(k)).unwrap();
+        assert!(kex[first_classic..].iter().all(|k| !is_post_quantum(k)), "{kex:?}");
+        assert!(!is_post_quantum("curve25519-sha256") && !is_post_quantum("diffie-hellman-group14-sha256"));
+    }
+
+    /// Clés d'hôte ML-DSA en tête pour un serveur inconnu ou déjà connu par une telle
+    /// clé ; derrière Ed25519 pour un serveur déjà connu par une clé classique.
+    #[test]
+    fn host_key_order_follows_known_key() {
+        let order = |known: Option<&str>| -> Vec<String> {
+            preferred_algorithms(known).key.iter().map(|a| a.as_str().to_string()).collect()
+        };
+        assert!(order(None)[0].starts_with("ssh-mldsa"));
+        assert!(order(Some("ssh-mldsa44-ed25519"))[0].starts_with("ssh-mldsa"));
+        let classic = order(Some("ssh-ed25519"));
+        assert_eq!(classic[0], "ssh-ed25519");
+        assert!(classic.iter().position(|a| a.starts_with("ssh-mldsa")).unwrap() > 1);
+        assert!(!classic.iter().any(|a| a == "ssh-rsa"), "SHA-1 jamais proposé");
     }
 
     fn block_on<F: std::future::Future>(f: F) -> F::Output {
