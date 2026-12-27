@@ -101,10 +101,13 @@ pub fn run() {
     // macOS : menu de l'application traduit (celui de Tauri est en anglais).
     #[cfg(target_os = "macos")]
     let builder = builder.menu(platform::menu::build);
+    // En premier : un second lancement ramène la fenêtre existante et s'arrête avant
+    // d'ouvrir quoi que ce soit (le coffre est en plus protégé par un verrou).
+    #[cfg(target_os = "linux")]
+    let builder = builder.plugin(platform::single_instance::init(bring_to_front));
+    #[cfg(not(target_os = "linux"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| bring_to_front(app)));
     builder
-        // En premier : un second lancement ramène la fenêtre existante et s'arrête avant
-        // d'ouvrir quoi que ce soit (le coffre est en plus protégé par un verrou).
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| bring_to_front(app)))
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(ssh::SshManager::default())

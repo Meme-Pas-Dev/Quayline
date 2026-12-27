@@ -10,8 +10,7 @@
 use std::sync::Arc;
 
 use futures_util::StreamExt;
-use zbus::zvariant::OwnedObjectPath;
-use zbus::{proxy, Connection};
+use zbus::{proxy, Connection, OwnedObjectPath};
 
 use crate::platform::SystemEvent;
 
@@ -71,8 +70,7 @@ async fn watch_logind(cb: Callback) {
 
     // « auto » désigne la session de l'appelant.
     let Ok(path) = manager.get_session("auto").await else { return };
-    let Ok(session) = LoginSessionProxy::builder(&system).path(path).map(|b| b.build()) else { return };
-    let Ok(session) = session.await else { return };
+    let Ok(session) = LoginSessionProxy::builder(&system).path(path).build().await else { return };
 
     let lock_cb = cb.clone();
     if let Ok(mut locks) = session.receive_lock().await {

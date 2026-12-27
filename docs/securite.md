@@ -160,6 +160,38 @@ phrase de passe ──Argon2id (256 Mio, 3 passes)──▶ clé ──XChaCha20
 - **Permissions** : modification des bits `0o7777` seulement (jamais à travers un lien
   symbolique pour les fichiers locaux ; pas sous Windows, qui utilise des ACL).
 
+## Connexions SSH : algorithmes et post-quantique
+
+- Bibliothèques russh 0.66 et ssh-key 0.7 (`ssh.rs`). Algorithmes par défaut de russh,
+  sans SHA-1 ni CBC ; jamais `ssh-rsa` (signature SHA-1) pour la clé d'hôte, les clés
+  RSA restant acceptées avec `rsa-sha2-256` / `rsa-sha2-512`.
+- **Échange de clés** : hybrides post-quantiques en tête, `mlkem768x25519-sha256`
+  (OpenSSH 9.9 et plus récent) puis `sntrup761x25519-sha512` (OpenSSH 9.0 et plus
+  récent), avant `curve25519-sha256` et les groupes Diffie-Hellman. La clé de session
+  reste sûre tant que l'une des deux moitiés de l'hybride tient : c'est la protection
+  contre « enregistrer maintenant, déchiffrer plus tard ».
+- **Réglage « Échange de clés post-quantique »** (Réglages → Sécurité) : « Préféré » par
+  défaut, ou « Exigé ». Exigé, un échange classique est refusé dès la fin de
+  l'échange de clés (`kex_done`), avant l'authentification : aucun secret ne part. Un
+  import qui ferait repasser le réglage à « Préféré » est signalé comme affaiblissement.
+- **Authentification** : clés générées en Ed25519 (par défaut), ML-DSA-44 + Ed25519
+  (`ssh-mldsa44-ed25519`, hybride, OpenSSH 10.6 et plus récent), RSA 3072 ou ECDSA
+  P-384 ; les clés ML-DSA créées par `ssh-keygen` s'importent aussi. Une signature ne
+  sert qu'au moment de la connexion : un algorithme cassé plus tard ne déchiffre pas
+  les sessions passées, mais permettrait de se faire passer pour l'utilisateur ou le
+  serveur lors d'une connexion en direct.
+- **Clé d'hôte** : ML-DSA demandée en premier pour un serveur inconnu ou déjà connu par
+  une clé ML-DSA ; placée derrière les clés classiques quand une clé classique est déjà
+  approuvée pour ce serveur, pour qu'il présente toujours la même (pas de fausse alerte
+  de clé modifiée).
+- **Affichage** : chaque session résume son échange de clés, la clé d'hôte présentée et
+  la méthode qui a authentifié l'utilisateur (la clé, si elle a été acceptée avant un
+  second facteur). Niveaux : « Post-quantique » (les trois), « Chiffrement
+  post-quantique » (échange seul), « Échange classique ». Un mot de passe ou un code
+  compte comme non concerné : pas de clé publique à casser, et il circule dans le canal
+  chiffré.
+- Vérifié contre OpenSSH 10.6p2, 10.0p2 et 9.6 (décembre 2026).
+
 ## Terminal local
 
 - Shell de la machine dans un onglet (`local_term.rs`, crate `portable-pty` : PTY sous

@@ -20,6 +20,25 @@ de texte à sa release GitHub.
 - Paquet Debian et Ubuntu (`.deb`, préversion) : Debian 12 ou plus récent, Ubuntu 22.04
   ou plus récent et leurs dérivées, joint à chaque release avec une empreinte signée.
 
+## [1.17.1] - 2026-12-27
+
+### English
+
+**Security**
+- zbus 6.9 (RUSTSEC-2026-0724): a crafted D-Bus message could cut Quayline off from the
+  system bus, which silently disabled locking before sleep and when the session is
+  locked (Linux). secret-service 6.0 (system keyring) and the detection of a second
+  launch move to the same version: zbus 5 is no longer compiled at all.
+
+### Français
+
+**Sécurité**
+- zbus 6.9 (RUSTSEC-2026-0724) : un message D-Bus piégé pouvait couper Quayline du bus
+  système, ce qui désactivait sans le signaler le verrouillage avant la mise en veille
+  et au verrouillage de la session (Linux). secret-service 6.0 (trousseau du système) et
+  la détection d'un second lancement passent à la même version : zbus 5 n'est plus du
+  tout compilé.
+
 ## [1.17.0] - 2026-12-22
 
 ### English

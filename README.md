@@ -22,8 +22,14 @@ downloads for your system).
 - **Local terminal** in a tab, next to SSH sessions (RPM, macOS and Windows; not in the
   Flatpak, which stays isolated from the system). Off by default on Windows: turn it on
   in Settings → Terminal.
+- **Post-quantum SSH**: hybrid post-quantum key exchange (ML-KEM or NTRU Prime with
+  X25519) with OpenSSH 9.0 and later, which can be required in Settings → Security.
+  Each session shows its level of protection: encryption, your authentication and the
+  server's.
 - **Encrypted vault** for servers, passwords and SSH keys, with encrypted export and
-  import for backups or moving to another computer.
+  import for backups or moving to another computer. SSH keys can be generated in the
+  app: Ed25519 (recommended), ML-DSA-44 + Ed25519 (post-quantum, OpenSSH 10.6 and
+  later), RSA 3072 or ECDSA P-384.
 - **Unlocking** with the master password, a **FIDO2 security key** (YubiKey,
   Nitrokey…) or an **OpenID Connect identity provider** (Pocket ID; Authentik,
   Authelia, Keycloak, Microsoft Entra ID and Google in beta), including from a phone
@@ -53,6 +59,10 @@ short:
   each other's changes.
 - **Isolated interface**: no secret is ever sent back to the web interface; strict
   content security policy, no remote resources.
+- **Post-quantum key exchange**: sessions recorded today stay unreadable for a future
+  quantum computer whenever the server supports a hybrid exchange (OpenSSH 9.0 and
+  later); with the requirement turned on, any other server is refused before
+  authentication.
 - **Signed packages**: the RPM, the Flatpak and the Windows installer come with
   checksums signed with the project key
   ([packaging/signing-key.asc](packaging/signing-key.asc)); COPR packages are signed by
@@ -242,8 +252,14 @@ téléchargement pour votre système).
 - **Terminal local** dans un onglet, à côté des sessions SSH (RPM, macOS et Windows ;
   pas dans le Flatpak, qui reste isolé du système). Désactivé par défaut sous Windows :
   à activer dans Réglages → Terminal.
+- **SSH post-quantique** : échange de clés hybride post-quantique (ML-KEM ou NTRU Prime
+  avec X25519) avec OpenSSH 9.0 et plus récent, exigible dans Réglages → Sécurité.
+  Chaque session indique son niveau de protection : chiffrement, votre authentification
+  et celle du serveur.
 - **Coffre chiffré** pour les serveurs, mots de passe et clés SSH, avec export et import
-  chiffrés pour la sauvegarde ou le passage à un autre ordinateur.
+  chiffrés pour la sauvegarde ou le passage à un autre ordinateur. Les clés SSH se
+  génèrent dans l'application : Ed25519 (recommandée), ML-DSA-44 + Ed25519
+  (post-quantique, OpenSSH 10.6 et plus récent), RSA 3072 ou ECDSA P-384.
 - **Déverrouillage** par mot de passe maître, par **clé de sécurité FIDO2** (YubiKey,
   Nitrokey…) ou par un **fournisseur d'identité OpenID Connect** (Pocket ID ; Authentik,
   Authelia, Keycloak, Microsoft Entra ID et Google en bêta), y compris depuis un
@@ -273,6 +289,10 @@ Le modèle complet est décrit dans [docs/securite.md](docs/securite.md). En bre
   deux copies ne peuvent pas écraser les modifications l'une de l'autre.
 - **Interface isolée** : aucun secret ne repart vers l'interface web ; politique de
   sécurité stricte, aucune ressource distante.
+- **Échange de clés post-quantique** : les sessions enregistrées aujourd'hui restent
+  illisibles pour un futur ordinateur quantique dès que le serveur propose un échange
+  hybride (OpenSSH 9.0 et plus récent) ; avec l'exigence activée, tout autre serveur est
+  refusé avant l'authentification.
 - **Paquets signés** : le RPM, le Flatpak et l'installateur Windows sont accompagnés
   d'empreintes signées avec la clé du projet
   ([packaging/signing-key.asc](packaging/signing-key.asc)) ; les paquets COPR sont signés

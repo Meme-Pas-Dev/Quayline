@@ -9,8 +9,7 @@ use std::collections::HashMap;
 use std::os::fd::OwnedFd;
 use std::path::Path;
 
-use zbus::zvariant::{Fd, OwnedObjectPath, Value};
-use zbus::{proxy, Connection};
+use zbus::{proxy, Connection, Fd, OwnedObjectPath, Variant};
 
 #[proxy(
     interface = "org.freedesktop.portal.OpenURI",
@@ -18,7 +17,7 @@ use zbus::{proxy, Connection};
     default_path = "/org/freedesktop/portal/desktop"
 )]
 trait OpenUri {
-    fn open_file(&self, parent_window: &str, fd: Fd<'_>, options: HashMap<&str, Value<'_>>) -> zbus::Result<OwnedObjectPath>;
+    fn open_file(&self, parent_window: &str, fd: Fd<'_>, options: HashMap<&str, Variant<'_>>) -> zbus::Result<OwnedObjectPath>;
 }
 
 /// Demande au portail d'ouvrir `path`, modifiable par l'application choisie.
@@ -26,7 +25,7 @@ pub async fn open_file_writable(path: &Path) -> zbus::Result<()> {
     let fd: OwnedFd = std::fs::OpenOptions::new().read(true).write(true).open(path).map_err(|e| zbus::Error::Failure(e.to_string()))?.into();
     let connection = Connection::session().await?;
     let proxy = OpenUriProxy::new(&connection).await?;
-    let options = HashMap::from([("writable", Value::from(true))]);
+    let options = HashMap::from([("writable", Variant::from(true))]);
     proxy.open_file("", Fd::from(&fd), options).await?;
     Ok(())
 }
