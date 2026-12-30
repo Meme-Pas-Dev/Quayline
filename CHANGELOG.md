@@ -20,6 +20,32 @@ de texte à sa release GitHub.
 - Paquet Debian et Ubuntu (`.deb`, préversion) : Debian 12 ou plus récent, Ubuntu 22.04
   ou plus récent et leurs dérivées, joint à chaque release avec une empreinte signée.
 
+## [1.17.2] - 2026-12-30
+
+### English
+
+**Added**
+- English translation of the security model (`docs/security.md`), linked from the README.
+
+**Security**
+- zbus 6.11 (RUSTSEC-2026-0740): a single D-Bus message could make Quayline use up a
+  lot of memory or cut it off from the bus, which silently disabled locking before sleep
+  and when the session is locked (Linux). zbus 5 and zvariant 5 (RUSTSEC-2026-0741),
+  listed among the dependencies but compiled on no system, also move to their fixed
+  versions.
+
+### Français
+
+**Ajouté**
+- Traduction anglaise du modèle de sécurité (`docs/security.md`), liée depuis le README.
+
+**Sécurité**
+- zbus 6.11 (RUSTSEC-2026-0740) : un seul message D-Bus pouvait faire consommer beaucoup
+  de mémoire à Quayline ou le couper du bus, ce qui désactivait sans le signaler le
+  verrouillage avant la mise en veille et au verrouillage de la session (Linux). zbus 5
+  et zvariant 5 (RUSTSEC-2026-0741), listés parmi les dépendances mais compilés pour
+  aucun système, passent aussi à leurs versions corrigées.
+
 ## [1.17.1] - 2026-12-27
 
 ### English

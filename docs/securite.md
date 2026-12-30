@@ -1,5 +1,8 @@
 # Modèle de sécurité de Quayline
 
+*English version: [security.md](security.md). Ce document en français fait référence ;
+les deux sont tenus à jour ensemble.*
+
 ## Ce que Quayline protège
 
 | Menace | Protection |

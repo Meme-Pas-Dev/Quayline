@@ -44,7 +44,7 @@ downloads for your system).
 
 ### Security
 
-The full model is described in [docs/securite.md](docs/securite.md) (in French). In
+The full model is described in [docs/security.md](docs/security.md). In
 short:
 
 - **Vault**: master password → Argon2id (256 MiB, 3 passes) → key protecting a random
